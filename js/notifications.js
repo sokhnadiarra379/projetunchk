@@ -1,3 +1,7 @@
+let notificationRefreshTimer = null;
+let notificationRequestInFlight = false;
+let lastNotificationRefreshAt = 0;
+
 function formatNotificationTime(dateString) {
     const createdAt = new Date(dateString);
     const now = new Date();
@@ -88,6 +92,12 @@ async function loadAdminNotifications() {
         return;
     }
 
+    if (notificationRequestInFlight) {
+        return;
+    }
+
+    notificationRequestInFlight = true;
+
     try {
         const response = await fetch('../php/post_read_notifications.php?limit=12');
         const result = await response.json();
@@ -160,6 +170,7 @@ async function loadAdminNotifications() {
         notifCount.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
         notifCount.classList.toggle('hidden', unreadCount === 0);
         notifDot.classList.toggle('hidden', unreadCount === 0);
+        lastNotificationRefreshAt = Date.now();
     } catch (error) {
         console.error('Erreur chargement notifications:', error);
         notifList.innerHTML = '';
@@ -169,6 +180,8 @@ async function loadAdminNotifications() {
         }
         notifCount.classList.add('hidden');
         notifDot.classList.add('hidden');
+    } finally {
+        notificationRequestInFlight = false;
     }
 }
 
@@ -203,6 +216,20 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     if (notifBtn.dataset.role === 'admin') {
-        setInterval(loadAdminNotifications, 30000);
+        notificationRefreshTimer = window.setInterval(() => {
+            loadAdminNotifications();
+        }, 5000);
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && Date.now() - lastNotificationRefreshAt > 2000) {
+                loadAdminNotifications();
+            }
+        });
+
+        window.addEventListener('focus', () => {
+            if (Date.now() - lastNotificationRefreshAt > 2000) {
+                loadAdminNotifications();
+            }
+        });
     }
 });
