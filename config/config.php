@@ -1,8 +1,8 @@
 <?php
 $host = "localhost";
 $user = "root";
-$dbname = "gestion_stock";
-$password = "12345";
+$dbname = "projetunchk_db";
+$password = "";
 try {
     $pdo = new PDO("mysql:host=$host;dbname=$dbname;charset=utf8",$user,$password);
     
